@@ -38,10 +38,13 @@ use JOetjen\Dextrin\Value\DXNTuple;
  *   `* K => V` entries and `- *`; `unevaluatedProperties` and
  *   `unevaluatedItems` are worked out where it can be told from the schema
  *   alone;
- * - references stay within the documents given: nothing is fetched.
+ * - references stay within the documents given: nothing is fetched;
+ * - a document named `.yaml` or `.yml` is read as YAML 1.2 ({@see Yaml},
+ *   dextrin's design/yaml.md) to the same values as the document in JSON.
  *
  * A JSON document is read with {@see Json::decode()}: an object is a
  * {@see JsonObject}, keeping its keys' order and telling `{}` from `[]`.
+ * A YAML document is read with {@see Yaml::decode()}, to the same shape.
  *
  * @phpstan-type Inexact array{path: string, why: string}
  * @phpstan-type Ctx array{base: string, pointer: string, top: ?string, path: string}
@@ -141,10 +144,42 @@ final class JsonSchema
     }
 
     /**
+     * A source's text read as YAML when its name ends in `.yaml` or `.yml`
+     * (T675, dextrin's design/yaml.md), as JSON otherwise. Both answer the
+     * same shape. A YAML error says the line and the column:
+     * `order.yaml:3:7: why`.
+     *
+     * @throws JsonSchemaError for text that is not JSON, or not YAML
+     */
+    private static function decodeText(string $where, string $text): mixed
+    {
+        // The extension as the reference's Path.extname/1 sees it: that of
+        // the last segment, none for a name that only starts with a dot,
+        // and its case as written.
+        $name = substr($where, (int) strrpos('/' . $where, '/'));
+        $dot = strrpos($name, '.');
+        $extension = $dot === false || $dot === 0 ? '' : substr($name, $dot);
+        if ($extension === '.yaml' || $extension === '.yml') {
+            try {
+                return Yaml::decode($text);
+            } catch (YamlError $err) {
+                throw new JsonSchemaError("{$where}:{$err->getMessage()}");
+            }
+        }
+        try {
+            return Json::decode($text);
+        } catch (JsonSchemaError $err) {
+            throw new JsonSchemaError("{$where}: {$err->getMessage()}");
+        }
+    }
+
+    /**
      * Converts `$sources`, the first being the root, to a DXNS document.
      * Each source is `[where, schema]`: where it came from (a path or a
      * URI, which relative references resolve against when it has no
-     * `$id`), and its JSON text or a value {@see self::decodeJson()} read.
+     * `$id`), and its text or a value {@see self::decodeJson()} or
+     * {@see Yaml::decode()} read. Text from a source named `.yaml` or
+     * `.yml` is read as YAML 1.2 ({@see Yaml}), any other as JSON.
      *
      * Options: `name` (the root's name; otherwise its `title`, otherwise
      * `Root`), `draft` (`"04"`, `"06"`, `"07"`, `"2019-09"` or
@@ -169,11 +204,7 @@ final class JsonSchema
             }
             [$where, $schema] = [$source[0], $source[1]];
             if (is_string($schema)) {
-                try {
-                    $schema = Json::decode($schema);
-                } catch (JsonSchemaError $err) {
-                    throw new JsonSchemaError("{$where}: {$err->getMessage()}");
-                }
+                $schema = self::decodeText($where, $schema);
             }
             return [$where, $schema];
         }, isset($sources[0]) && is_string($sources[0]) ? [$sources] : $sources);

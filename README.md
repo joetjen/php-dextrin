@@ -457,7 +457,7 @@ vendor/bin/dextrin format data.dxn --mode pretty|condense [--in-place]
 vendor/bin/dextrin validate data.dxn [--format text|binary] [--schema s.dxns --as Name]
 vendor/bin/dextrin compat old-schemas/ schemas/   # changed schemas need new versions
 vendor/bin/dextrin check schemas/ [--extern NAMESPACE]... [--warnings-as-errors]
-vendor/bin/dextrin from-json-schema schema.json [--out s.dxns] [--name Name] [--schemas DIR] [--draft D] [--mongo] [--structs] [--assert-formats] [--strict]
+vendor/bin/dextrin from-json-schema schema.json|schema.yaml [--out s.dxns] [--name Name] [--schemas DIR] [--draft D] [--mongo] [--structs] [--assert-formats] [--strict]
 vendor/bin/dextrin from-typespec main.tsp [--out schemas/]          # TypeSpec to DXNS (Node 22)
 vendor/bin/dextrin gen-php schemas/ --namespace App\\Schemas --out src/Schemas [--check]   # PHP classes from DXNS
 ```
@@ -483,9 +483,13 @@ versioned namespace -- into `--out`. It needs Node 22 and the emitter
 installed where the TypeSpec project is.
 
 `from-json-schema` converts JSON Schema -- drafts 04, 06, 07, 2019-09
-and 2020-12, and MongoDB's `$jsonSchema` -- to DXNS; the library call is
-`JOetjen\Dextrin\Convert\JsonSchema::toDxns()`. What it can't say
-exactly is printed as `inexact: PATH: why`.
+and 2020-12, and MongoDB's `$jsonSchema`, written in JSON or YAML -- to
+DXNS; the library call is `JOetjen\Dextrin\Convert\JsonSchema::toDxns()`.
+A file named `.yaml` or `.yml` is read as YAML 1.2 with the core schema,
+by Dextrin's own reader (`JOetjen\Dextrin\Convert\Yaml`, no YAML
+extension or package needed), any other as JSON; `--schemas DIR` finds
+all three kinds, and a `$ref` may point from one to the other. What it
+can't say exactly is printed as `inexact: PATH: why`.
 
 ## Documentation
 
