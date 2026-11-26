@@ -74,6 +74,23 @@ What DXNS lacked to say every TypeSpec type exactly, as in dextrin
   reason; what it can't say exactly is reported, and `--strict` refuses
   it. `Convert\JsonSchema::decodeJson()` reads JSON keeping each object's
   key order and `{}` apart from `[]`.
+- **JSON Schema written in YAML** (dextrin's design/yaml.md, T675):
+  `dextrin from-json-schema` and `Convert\JsonSchema::toDxns()` read a
+  `.yaml` or `.yml` schema, also under `--schemas`, to the same DXNS as
+  the schema in JSON, and a `$ref` may point from one to the other.
+  `Convert\Yaml` is Dextrin's own YAML 1.2 reader with the core schema,
+  a port of `Dextrin.Convert.Yaml` depending on nothing (no ext-yaml, no
+  symfony/yaml): a mapping is a `JsonObject` with its keys in written
+  order, an alias a copy of its node, and a refusal a `Convert\YamlError`,
+  `LINE:COLUMN: message`, the column in characters, which the converter
+  prefixes with the file's name. It refuses what JSON cannot say (a
+  collection or alias as a key, `?` explicit keys, tags beyond the core
+  schema's, `.inf`, `.nan`, YAML 1.1's `<<` merge key and `%YAML 1.1`),
+  never throws anything else -- a tagged number ending in a line break
+  (`!!int "12\n"`) and an integer too large for `!!float` are refused with
+  their position -- and passes the official yaml-test-suite
+  (data-2022-01-17) but for the same 33 of 402 cases as the reference,
+  each listed with its reason.
 - **Deprecation warnings** (DXNS.md §1b): `deprecated:` on a schema, one
   version of it, a named type, a field's type, a variant or an enum
   value now warns -- when a schema that uses it compiles

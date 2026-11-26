@@ -270,7 +270,7 @@ dextrin decode data.dxnb [--out data.dxn]
 dextrin format data.dxn [--mode pretty|condense] [--in-place]   # pretty keeps comments
 dextrin compat old-schemas/ schemas/     # changed schemas need new versions
 dextrin check schemas/ [--extern NAMESPACE]... [--warnings-as-errors]
-dextrin from-json-schema schema.json [--out s.dxns] [--name Name] [--schemas DIR] [--draft D] [--mongo] [--structs] [--assert-formats] [--strict]
+dextrin from-json-schema schema.json|schema.yaml [--out s.dxns] [--name Name] [--schemas DIR] [--draft D] [--mongo] [--structs] [--assert-formats] [--strict]
 dextrin from-typespec main.tsp [--out schemas/]   # TypeSpec to DXNS, through npx (Node 22)
 dextrin gen-php schemas/ --namespace App\\Schemas --out src/Schemas [--check]   # PHP classes from DXNS
 ```
@@ -294,6 +294,15 @@ use JOetjen\Dextrin\Convert\JsonSchema;
 
 ['document' => $doc, 'inexact' => $inexact] = JsonSchema::toDxns(['order.json', $json], ['name' => 'Order']);
 $registry = Schema::compile($doc, new Registry());   // inexact: list of ['path' => ..., 'why' => ...]
+JsonSchema::toDxns(['order.yaml', $yaml]);           // .yaml/.yml read as YAML 1.2; errors 'order.yaml:3:7: ...'
+```
+
+```php
+use JOetjen\Dextrin\Convert\Yaml;
+
+$value = Yaml::decode("b: 1\na: [x, 2.5]\n");     // JsonObject, keys in order: b => 1, a => ['x', 2.5]
+$docs = Yaml::decodeAll("a: 1\n---\nb: 2\n");     // every document; decode() refuses a second one
+// Throws Convert\YamlError, '3:1: a key is written once in a mapping: "a"' ($e->textLine, $e->textColumn)
 ```
 
 No analog of `mix dextrin.gen.schema`/`mix dextrin.gen.unicode`: the

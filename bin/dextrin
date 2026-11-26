@@ -53,7 +53,7 @@ const USAGE = <<<'USAGE'
                                                     Check a tree of .dxns schemas: syntax, compiling, layout and names
       docs SCHEMAS [--out DIR] [--title TITLE]     Write HTML documentation for a directory of .dxns schemas
       from-json-schema SCHEMA... [--out FILE] [--name N] [--schemas DIR] [--draft D] [--mongo] [--structs] [--assert-formats] [--strict]
-                                                    Convert JSON Schema (drafts 04 to 2020-12, MongoDB's $jsonSchema) to DXNS
+                                                    Convert JSON Schema (drafts 04 to 2020-12, MongoDB's $jsonSchema), in JSON or YAML, to DXNS
       from-typespec MAIN.tsp [--out DIR]            Convert TypeSpec to DXNS with the @joetjen/dextrin-typespec emitter (Node 22, npx)
       gen-php SCHEMAS... --namespace NS --out DIR [--check]
                                                     Generate PHP classes that read and check every version of the schemas
@@ -189,11 +189,13 @@ function cmdGenPhp(array $argv): void
  * `dextrin from-json-schema SCHEMA... [options]`: JSON Schema to DXNS
  * ({@see \JOetjen\Dextrin\Convert\JsonSchema}), as `mix
  * dextrin.from_json_schema` converts it -- drafts 04, 06, 07, 2019-09 and
- * 2020-12, and MongoDB's `$jsonSchema` with `bsonType`.
+ * 2020-12, and MongoDB's `$jsonSchema` with `bsonType`, written in JSON or
+ * in YAML: a file named `.yaml` or `.yml` is read as YAML 1.2 with the core
+ * schema ({@see \JOetjen\Dextrin\Convert\Yaml}), any other as JSON.
  *
  * The first file is the root. A `$ref` to another document is resolved
- * among the files given and every `.json` file under `--schemas DIR`, by
- * `$id` or by relative path; nothing is fetched. `--out FILE` writes the
+ * among the files given and every `.json`, `.yaml` and `.yml` file under
+ * `--schemas DIR`, by `$id` or by relative path; nothing is fetched. `--out FILE` writes the
  * DXNS there instead of to standard output; `--name` names the root
  * (otherwise its `title`, otherwise `Root`); `--draft` reads a schema with
  * no `$schema` (default 2020-12); `--mongo` reads it as MongoDB's (also
@@ -219,7 +221,7 @@ function cmdFromJsonSchema(array $argv): void
         $under = [];
         $walk = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($options['schemas'], \FilesystemIterator::SKIP_DOTS));
         foreach ($walk as $file) {
-            if ($file instanceof \SplFileInfo && $file->isFile() && str_ends_with($file->getFilename(), '.json')) {
+            if ($file instanceof \SplFileInfo && $file->isFile() && in_array($file->getExtension(), ['json', 'yaml', 'yml'], true)) {
                 $under[] = rtrim($options['schemas'], '/') . '/' . substr($file->getPathname(), strlen(rtrim($options['schemas'], '/')) + 1);
             }
         }
