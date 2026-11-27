@@ -490,12 +490,17 @@ final class YamlTest extends TestCase
         do {
             $f = unpack('E', $rng->getBytes(8))[1];
         } while (!is_float($f) || !is_finite($f));
-        return $rng->getInt(0, 1) === 0 ? $f : round($rng->getFloat(-1000, 1000), $rng->getInt(0, 4));
+        return $rng->getInt(0, 1) === 0 ? $f : round($rng->getInt(-1000000, 1000000) / 1000, $rng->getInt(0, 4));
     }
 
     private static function alphanumeric(\Random\Randomizer $rng, int $length): string
     {
-        return $rng->getBytesFromString('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', $length);
+        $alphabet = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+        $text = '';
+        for ($i = 0; $i < $length; $i++) {
+            $text .= $alphabet[$rng->getInt(0, strlen($alphabet) - 1)];
+        }
+        return $text;
     }
 
     /** Printable text: ASCII, Latin-1, and some characters past the BMP. */
